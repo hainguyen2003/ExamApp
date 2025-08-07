@@ -1,0 +1,224 @@
+Create a Desktop App using React, Electron, and TailwindCSS
+
+📌 Bước 1: Tạo Dự Án React
+Trước tiên, hãy đảm bảo bạn đã cài đặt Node.js. Sau đó, chạy lệnh sau để tạo một dự án React bằng Vite:
+
+sh
+Sao chép
+Chỉnh sửa
+npx create-vite my-electron-app --template react
+cd my-electron-app
+npm install
+Cài đặt Electron và các công cụ cần thiết:
+
+sh
+Sao chép
+Chỉnh sửa
+npm install --save-dev electron electron-builder concurrently cross-env wait-on
+Giải thích:
+
+electron: Thư viện Electron
+electron-builder: Dùng để đóng gói ứng dụng thành .exe, .dmg
+concurrently: Chạy nhiều lệnh cùng lúc
+cross-env: Thiết lập biến môi trường cho mọi hệ điều hành
+wait-on: Đảm bảo ứng dụng React khởi động trước khi Electron mở
+🎨 Bước 2: Cài Đặt TailwindCSS
+Chạy lệnh sau để cài TailwindCSS:
+
+sh
+Sao chép
+Chỉnh sửa
+npm install -D tailwindcss@3
+npx tailwindcss init
+Cấu hình file tailwind.config.js:
+
+js
+Sao chép
+Chỉnh sửa
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ["./src/**/*.{js,jsx,ts,tsx,html}"],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+};
+Thêm Tailwind vào index.css:
+
+css
+Sao chép
+Chỉnh sửa
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+💻 Bước 3: Cấu Hình Electron
+1️⃣ Tạo File main.js
+Trong thư mục gốc của dự án, tạo thư mục electron/ và tạo file main.js:
+1️⃣ Tạo File main.js
+Trong thư mục gốc của dự án, tạo thư mục electron/ và tạo file main.js:
+
+📄 electron/main.js
+
+js
+Sao chép
+Chỉnh sửa
+const { app, BrowserWindow } = require('electron');
+const path = require('path');
+
+let mainWindow;
+
+app.whenReady().then(() => {
+    mainWindow = new BrowserWindow({
+        width: 1024,
+        height: 768,
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false,
+        },
+    });
+
+    mainWindow.loadURL('http://localhost:5173'); // React chạy trên cổng 5173
+});
+
+app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+});
+2️⃣ Chỉnh Sửa package.json
+Mở package.json, chỉnh sửa phần "scripts":
+
+json
+Sao chép
+Chỉnh sửa
+"scripts": {
+  "dev": "concurrently \"cross-env BROWSER=none vite\" \"wait-on http://localhost:5173 && electron .\"",
+  "build": "vite build",
+  "start": "electron .",
+  "package": "electron-builder"
+},
+"main": "electron/main.js",
+"build": {
+  "appId": "com.example.electronapp",
+  "productName": "ElectronReactApp",
+  "directories": {
+    "output": "dist-electron"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/main.js"
+  ],
+  "win": {
+    "target": "nsis"
+  },
+  "mac": {
+    "target": "dmg"
+  },
+  "linux": {
+    "target": "AppImage"
+  }
+}
+🖥️ Bước 4: Tạo Giao Diện React
+Mở src/App.jsx và cập nhật:
+
+jsx
+Sao chép
+Chỉnh sửa
+function App() {
+  return (
+    <div className="h-screen flex justify-center items-center bg-gray-900 text-white">
+      <div className="text-center">
+        <h1 className="text-4xl font-bold">Electron + React + TailwindCSS</h1>
+        <button className="mt-4 px-4 py-2 bg-blue-500 hover:bg-blue-700 rounded">
+          Click Me
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default App;
+✅ Cách Sửa Lỗi
+Có 2 cách sửa tùy theo cách bạn muốn giữ lại kiểu module nào.
+
+🔹 Cách 1: Đổi main.js từ ESM về CommonJS
+Bước 1: Sửa package.json
+Mở file package.json
+Tìm dòng:
+json
+Sao chép
+Chỉnh sửa
+"type": "module"
+Xóa hoặc đổi thành:
+json
+Sao chép
+Chỉnh sửa
+"type": "commonjs"
+Bước 2: Chạy lại ứng dụng
+sh
+Sao chép
+Chỉnh sửa
+npm run dev
+💡 Cách này là cách nhanh nhất và dễ dàng nhất.
+
+🔹 Cách 2: Chuyển main.js sang ESM
+Nếu bạn muốn giữ "type": "module", cần chuyển đổi require sang import.
+
+Bước 1: Đổi main.js
+Thay vì:
+
+js
+Sao chép
+Chỉnh sửa
+const { app, BrowserWindow } = require('electron');
+const path = require('path');
+Sử dụng import:
+
+js
+Sao chép
+Chỉnh sửa
+import { app, BrowserWindow } from 'electron';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+let mainWindow;
+
+app.whenReady().then(() => {
+    mainWindow = new BrowserWindow({
+        width: 1024,
+        height: 768,
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false,
+        },
+    });
+
+    mainWindow.loadURL('http://localhost:5173');
+});
+
+app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+});
+Bước 2: Chạy lại ứng dụng
+sh
+Sao chép
+Chỉnh sửa
+npm run dev
+
+📦 Bước 6: Đóng Gói Ứng Dụng
+Khi hoàn thành, chạy lệnh sau để đóng gói thành .exe, .dmg, hoặc .AppImage:
+
+sh
+Sao chép
+Chỉnh sửa
+npm run package
+
+cài thêm socket cho app sinh viên socket.io-client
+npm install socket.io-client
+/ cài đọc file excel 
+npm install xlsx 
+// cài đặt axios 
+npm install axios 
+// cài router-dom
+npm install react-router-dom
